@@ -15,15 +15,34 @@ permissions:
 jobs:
   send:
     runs-on: ubuntu-latest
+    env:
+      GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+      GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+      MAIL_TO: ${{ secrets.MAIL_TO }}
     steps:
       - uses: actions/checkout@v4
-      - name: Send test mail
-        env:
-          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
-          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
-          MAIL_TO: ${{ secrets.MAIL_TO }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # 진단: Python과 무관하게 curl로 Gmail 로그인만 확인 (자격 증명은 출력하지 않음)
+      - name: Check Gmail login with curl
+        continue-on-error: true
         run: |
+          addr=$(printf '%s' "$GMAIL_ADDRESS" | tr -d '[:space:]')
+          pw=$(printf '%s' "$GMAIL_APP_PASSWORD" | tr -d '[:space:]')
+          printf 'Subject: AI Weekly curl test\r\n\r\ncurl login test\r\n' > /tmp/m.txt
+          if curl -sS --ssl-reqd --url "smtps://smtp.gmail.com:465" --user "${addr}:${pw}" \
+               --mail-from "$addr" --mail-rcpt "$addr" -T /tmp/m.txt; then
+            echo "curl: Gmail 로그인/발송 성공"
+          else
+            echo "curl: 실패 (exit $?)"; exit 1
+          fi
+
+      - name: Send test mail
+        run: |
+          python --version
           owner="${{ github.repository_owner }}"
           site="https://${owner,,}.github.io/${{ github.event.repository.name }}"
-          python3 scripts/review_mail.py --repo "${{ github.repository }}" --sha "${{ github.sha }}" \
+          python scripts/review_mail.py --repo "${{ github.repository }}" --sha "${{ github.sha }}" \
             --site-url "$site" "${{ inputs.issue }}"
