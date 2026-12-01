@@ -13,6 +13,20 @@
     return;
   }
 
+  // 뉴스 카드(제목에 원문 링크가 있는 카드) 아래에 "원문 기사 보기" 버튼 추가
+  slides.forEach(function (s) {
+    var link = s.querySelector('.news-title a[href^="http"]');
+    var frame = s.querySelector('.frame');
+    if (!link || !frame || s.querySelector('.cta')) return;
+    var btn = document.createElement('a');
+    btn.className = 'cta';
+    btn.href = link.href;
+    btn.target = '_blank';
+    btn.rel = 'noopener';
+    btn.textContent = '원문 기사 보기 ↗';
+    frame.insertAdjacentElement('afterend', btn);
+  });
+
   function fit() {
     slides.forEach(function (s) {
       var frame = s.querySelector('.frame');

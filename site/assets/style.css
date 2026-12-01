@@ -34,20 +34,38 @@ a { color: inherit; }
 .slide { width: 100%; max-width: 1080px; }
 .frame { position: relative; width: 100%; aspect-ratio: 1080 / 1350; overflow: hidden; border-radius: 16px; }
 .frame .card { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
-.sources {
+/* 원문 링크: 카드 아래에 버튼 형태로 표시 */
+.cta {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
   margin-top: 14px; padding: 16px 20px; border-radius: 12px;
-  background: #0B0E17; border: 1px solid var(--line);
-  font-size: 15px; line-height: 1.7; color: var(--sub);
+  background: var(--accent); color: #0D111C; text-decoration: none;
+  font-size: 17px; font-weight: 800;
 }
-.sources b { color: var(--text); font-weight: 600; margin-right: 6px; }
-.sources a { color: var(--accent); text-decoration: none; }
-.sources a:hover { text-decoration: underline; }
+.cta:hover { filter: brightness(1.08); }
+.sources {
+  margin-top: 10px; padding: 14px 16px; border-radius: 12px;
+  background: #0B0E17; border: 1px solid var(--line);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  font-size: 0; color: var(--sub); /* 링크 사이의 '·' 구분자 숨김 */
+}
+.sources b { font-size: 14px; color: var(--sub); font-weight: 600; margin-right: 4px; }
+.sources a {
+  font-size: 14px; line-height: 1.4; color: var(--accent); text-decoration: none;
+  padding: 7px 12px; border-radius: 999px; border: 1px solid rgba(200,255,61,0.45);
+}
+.sources a::after { content: " ↗"; }
+.sources a:hover { background: var(--accent-dim); }
 .downloads { margin-top: 48px; font-size: 15px; color: var(--sub); text-align: center; line-height: 2; }
 .downloads a { color: var(--accent); margin: 0 6px; }
 
 /* 카드 속 링크: 웹에서는 클릭 가능, PNG에서는 일반 글자처럼 보임 */
 .card a { text-decoration: none; }
-.card .go { font-size: 24px; font-weight: 600; color: var(--accent); margin-left: 10px; }
+.card .go {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1.1em; height: 1.1em; margin-left: 14px; vertical-align: 0.05em;
+  font-size: 0.75em; font-weight: 800; color: #0D111C; background: var(--accent); border-radius: 0.25em;
+}
+.card a:hover .go { filter: brightness(1.1); }
 body.single .card .go { display: none; }
 
 /* ---------- 단일 카드 모드(PNG 렌더링) ---------- */
