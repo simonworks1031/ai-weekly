@@ -69,15 +69,41 @@ def main():
     ap.add_argument("--site-url", default="")
     a = ap.parse_args()
 
-    addr = os.environ.get("GMAIL_ADDRESS", "").strip()
-    pw = os.environ.get("GMAIL_APP_PASSWORD", "").replace(" ", "").strip()
+    # 공백(줄바꿈, 줄바꿈 없는 공백 등 포함)을 모두 제거
+    addr = re.sub(r"\s+", "", os.environ.get("GMAIL_ADDRESS", ""))
+    pw = re.sub(r"\s+", "", os.environ.get("GMAIL_APP_PASSWORD", ""))
     if not addr or not pw:
         print("Gmail 비밀값이 없어 메일을 건너뜁니다.")
         return 0
     to = [t.strip() for t in (os.environ.get("MAIL_TO") or addr).split(",") if t.strip()]
 
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=ssl.create_default_context()) as s:
-        s.login(addr, pw)
+    # 값은 출력하지 않고 형식만 점검
+    print(f"[점검] 주소 형식: {'OK' if re.fullmatch(r'[^@]+@[^@]+\.[^@]+', addr) else '이상함'}"
+          f" / gmail.com 주소: {'예' if addr.lower().endswith(('@gmail.com', '@googlemail.com')) else '아니오'}")
+    print(f"[점검] 앱 비밀번호: 길이 {len(pw)}자 (정상은 16자), "
+          f"영문 소문자만: {'예' if re.fullmatch(r'[a-z]+', pw) else '아니오'}, "
+          f"ASCII 외 문자 포함: {'예' if any(ord(c) > 127 for c in pw) else '아니오'}")
+
+    s = None
+    errors = []
+    for port in (465, 587):
+        try:
+            if port == 465:
+                s = smtplib.SMTP_SSL("smtp.gmail.com", 465, context=ssl.create_default_context(), timeout=30)
+            else:
+                s = smtplib.SMTP("smtp.gmail.com", 587, timeout=30)
+                s.starttls(context=ssl.create_default_context())
+            s.login(addr, pw)
+            print(f"Gmail 로그인 성공 (포트 {port})")
+            break
+        except Exception as e:  # noqa: BLE001
+            errors.append(f"포트 {port}: {type(e).__name__}: {e}")
+            s = None
+    if s is None:
+        print("Gmail 로그인 실패:\n  " + "\n  ".join(errors))
+        return 1
+
+    with s:
         for issue in a.issues:
             subject, text, body = build(issue, a.repo, a.sha, a.pr_url, a.site_url)
             msg = EmailMessage()
