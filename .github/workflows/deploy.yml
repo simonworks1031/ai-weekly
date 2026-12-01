@@ -1,4 +1,5 @@
-# main 브랜치에 반영(PR Merge)되면: GitHub Pages에 배포하고, 새 호가 있으면 슬랙 채널에 링크를 공유합니다.
+# main 브랜치에 반영(PR Merge)되면: GitHub Pages에 배포하고, Merge된 PR에 발행 링크를 댓글로 달고,
+# 새 호가 있으면 슬랙 채널에 링크를 공유합니다.
 name: Deploy site
 
 on:
@@ -10,6 +11,7 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  pull-requests: write
 
 concurrency:
   group: pages
@@ -42,6 +44,28 @@ jobs:
           path: site
       - id: deployment
         uses: actions/deploy-pages@v4
+
+      # Merge된 PR에 발행 완료 + 링크 댓글 (저장소 주인 멘션 → 폰 알림)
+      - name: Post published link on the merged PR
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          pr=$(gh api "repos/${{ github.repository }}/commits/${{ github.sha }}/pulls" --jq '.[0].number // empty' || true)
+          [ -n "$pr" ] || { echo "연결된 PR 없음, 건너뜀"; exit 0; }
+          site="${{ steps.site.outputs.url }}"
+          ids=""
+          if git rev-parse -q --verify HEAD~1 >/dev/null; then
+            ids=$(git diff --name-only --diff-filter=A HEAD~1 HEAD -- 'site/issues/*/index.html' | cut -d/ -f3 | sort -u)
+          fi
+          lines=""
+          for id in $ids; do
+            title=$(grep -o '<meta property="og:title" content="[^"]*"' "site/issues/$id/index.html" | sed 's/.*content="//; s/"$//')
+            lines="${lines}- 📰 **${title}**: ${site}/issues/${id}/"$'\n'
+          done
+          [ -n "$lines" ] || lines="- 🌐 사이트: ${site}/"$'\n'
+          body=$(printf '@%s ✅ 발행 완료! 웹사이트에 반영됐어요.\n\n%s\n전체 목록: %s/' "${{ github.repository_owner }}" "$lines" "$site")
+          gh pr comment "$pr" --repo "${{ github.repository }}" --body "$body"
 
       - name: Share new issue on Slack
         if: github.event_name == 'push' && env.SLACK_WEBHOOK_URL != ''
