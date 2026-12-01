@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ko">
+<!--
+  주간호 템플릿
+  사용법: site/issues/{ISSUE_ID}/index.html 로 복사한 뒤 {{...}} 를 모두 채웁니다.
+  - ISSUE_ID 예: 2026-w49  (ISO 주차)
+  - 카드 구성: 표지 1장 + 뉴스 카드 3~5장 + 마무리 1장 (총 5~7장)
+  - 뉴스 카드는 <figure class="slide"> 블록을 복사해 늘리고, id(c2, c3 ...)와 페이지 번호, dots를 맞춥니다.
+  - 모든 뉴스 카드에는 원문 링크(카드 제목 + 아래 원문 목록)를 반드시 넣습니다.
+-->
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}} | AI Weekly</title>
+<meta name="description" content="{{SUMMARY}}">
+<meta property="og:type" content="article">
+<meta property="og:title" content="{{TITLE}}">
+<meta property="og:description" content="{{SUMMARY}}">
+<meta property="og:image" content="{{SITE_URL}}/issues/{{ISSUE_ID}}/card_01.png">
+<meta property="og:url" content="{{SITE_URL}}/issues/{{ISSUE_ID}}/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<main class="page">
+  <header class="page-head">
+    <a class="back" href="../../">← AI Weekly 전체 보기</a>
+    <h1>{{TITLE}}</h1>
+    <p>{{DATE_RANGE}} · 각 카드 제목을 누르면 원문 기사로 이동해요</p>
+  </header>
+
+  <div class="slides">
+
+    <!-- 표지 -->
+    <figure class="slide"><div class="frame">
+      <section class="card cover" id="c1">
+        <div class="top"><span class="tag">AI WEEKLY</span><span>{{WEEK_LABEL}}</span></div>
+        <span class="eyebrow">{{DATE_RANGE}}</span>
+        <h1>이번 주<br><em>AI</em> 뉴스</h1>
+        <p class="lead">{{ONE_LINER}}</p>
+        <div class="toc">
+          <div><span>01</span>{{HEADLINE_1}}</div>
+          <div><span>02</span>{{HEADLINE_2}}</div>
+          <div><span>03</span>{{HEADLINE_3}}</div>
+        </div>
+        <div class="bottom"><span>넘겨서 보기 →</span><div class="dots"><i class="on"></i><i></i><i></i><i></i><i></i></div></div>
+      </section>
+    </div></figure>
+
+    <!-- 뉴스 카드 (이 블록을 복사해 3~5장) -->
+    <figure class="slide"><div class="frame">
+      <section class="card" id="c2">
+        <div class="top"><span class="tag">AI WEEKLY</span><span>02 / {{TOTAL}}</span></div>
+        <div class="news-head"><span class="news-num">01</span><span class="news-cat">{{CATEGORY}}</span></div>
+        <h2 class="news-title"><a href="{{SOURCE_URL}}" target="_blank" rel="noopener">{{HEADLINE}}<span class="go">↗</span></a></h2>
+        <p class="news-body">{{BODY: 2~3문장, 핵심 숫자·날짜는 <b>굵게</b>}}</p>
+        <div class="news-why"><h4>왜 중요할까?</h4><p>{{WHY: 1~2문장}}</p></div>
+        <div class="bottom"><span>{{SOURCE_NAME}} · {{DATE}}</span><div class="dots"><i></i><i class="on"></i><i></i><i></i><i></i></div></div>
+      </section>
+    </div>
+    <figcaption class="sources"><b>원문</b>
+      <a href="{{SOURCE_URL}}" target="_blank" rel="noopener">{{SOURCE_NAME}}</a>
+      <!-- 교차 확인한 추가 출처가 있으면 · 로 이어서 -->
+    </figcaption></figure>
+
+    <!-- 마무리 -->
+    <figure class="slide"><div class="frame">
+      <section class="card" id="c5">
+        <div class="top"><span class="tag">AI WEEKLY</span><span>{{TOTAL}} / {{TOTAL}}</span></div>
+        <h2 class="section-title">다음 주<br><em>지켜볼 것</em></h2>
+        <div class="q">
+          <div>{{WATCH_1}}</div>
+          <div>{{WATCH_2}}</div>
+        </div>
+        <p class="note">출처: 각 사 공식 발표 및 주요 언론 보도 ({{PUBLISH_DATE}} 기준)<br>원문 링크는 웹페이지에서 확인할 수 있어요</p>
+        <div class="bottom"><span>AI WEEKLY</span><div class="dots"><i></i><i></i><i></i><i></i><i class="on"></i></div></div>
+      </section>
+    </div></figure>
+
+  </div>
+
+  <p class="downloads">카드 이미지 내려받기: {{DOWNLOAD_LINKS: <a href="card_01.png">1</a> ...}}</p>
+</main>
+<script src="../../assets/cards.js"></script>
+</body>
+</html>

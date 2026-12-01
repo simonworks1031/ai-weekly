@@ -1,0 +1,197 @@
+/* =========================================================
+   AI Weekly 카드뉴스 공용 스타일
+   - 카드(.card)는 1080x1350 고정 크기로 그려지고, 웹에서는 화면 폭에 맞게 축소됩니다.
+   - 주소 끝에 #c1, #c2 ... 를 붙이면 해당 카드 1장만 표시됩니다(PNG 렌더링용).
+   ========================================================= */
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css");
+
+:root {
+  --bg: #0D111C;
+  --bg2: #151B2B;
+  --line: #262F45;
+  --text: #F4F6FB;
+  --sub: #9AA4BC;
+  --accent: #C8FF3D;
+  --accent-dim: rgba(200, 255, 61, 0.12);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { background: #05070C; }
+body {
+  font-family: "Pretendard", "Noto Sans CJK KR", "Malgun Gothic", sans-serif;
+  color: var(--text);
+  word-break: keep-all;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; }
+
+/* ---------- 웹 보기 ---------- */
+.page { max-width: 1120px; margin: 0 auto; padding: 40px 20px 80px; }
+.page-head { margin-bottom: 36px; }
+.page-head .back { font-size: 15px; color: var(--sub); text-decoration: none; }
+.page-head h1 { margin-top: 12px; font-size: clamp(28px, 5vw, 44px); font-weight: 800; letter-spacing: -0.02em; }
+.page-head p { margin-top: 8px; font-size: 16px; color: var(--sub); }
+.slides { display: flex; flex-direction: column; gap: 40px; align-items: center; }
+.slide { width: 100%; max-width: 1080px; }
+.frame { position: relative; width: 100%; aspect-ratio: 1080 / 1350; overflow: hidden; border-radius: 16px; }
+.frame .card { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.sources {
+  margin-top: 14px; padding: 16px 20px; border-radius: 12px;
+  background: #0B0E17; border: 1px solid var(--line);
+  font-size: 15px; line-height: 1.7; color: var(--sub);
+}
+.sources b { color: var(--text); font-weight: 600; margin-right: 6px; }
+.sources a { color: var(--accent); text-decoration: none; }
+.sources a:hover { text-decoration: underline; }
+.downloads { margin-top: 48px; font-size: 15px; color: var(--sub); text-align: center; line-height: 2; }
+.downloads a { color: var(--accent); margin: 0 6px; }
+
+/* 카드 속 링크: 웹에서는 클릭 가능, PNG에서는 일반 글자처럼 보임 */
+.card a { text-decoration: none; }
+.card .go { font-size: 24px; font-weight: 600; color: var(--accent); margin-left: 10px; }
+body.single .card .go { display: none; }
+
+/* ---------- 단일 카드 모드(PNG 렌더링) ---------- */
+body.single { padding: 0; }
+body.single .page { max-width: none; padding: 0; }
+body.single .page-head, body.single .sources, body.single .downloads, body.single .site-foot { display: none; }
+body.single .slides { display: block; }
+body.single .slide { display: none; max-width: none; }
+body.single .slide.active { display: block; }
+body.single .frame { width: 1080px; height: 1350px; aspect-ratio: auto; border-radius: 0; }
+body.single .frame .card { transform: none !important; }
+
+/* ---------- 카드 공통 ---------- */
+.card {
+  width: 1080px; height: 1350px;
+  background: var(--bg);
+  overflow: hidden;
+  display: flex; flex-direction: column;
+  padding: 96px 96px 80px;
+}
+.card::before {
+  content: ""; position: absolute; inset: 0;
+  background-image:
+    linear-gradient(var(--line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 90px 90px;
+  opacity: 0.35;
+  mask-image: radial-gradient(ellipse at 85% 0%, #000 0%, transparent 60%);
+  -webkit-mask-image: radial-gradient(ellipse at 85% 0%, #000 0%, transparent 60%);
+}
+.card::after {
+  content: ""; position: absolute;
+  width: 720px; height: 720px; right: -260px; top: -300px;
+  background: radial-gradient(circle, rgba(200,255,61,0.16) 0%, transparent 65%);
+}
+.card > * { position: relative; z-index: 1; }
+
+.top {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 26px; font-weight: 600; color: var(--sub); letter-spacing: 0.02em;
+}
+.top .tag { color: var(--accent); }
+.bottom {
+  margin-top: auto;
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 24px; color: var(--sub);
+  border-top: 1px solid var(--line); padding-top: 32px;
+}
+.dots { display: flex; gap: 10px; }
+.dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); display: block; }
+.dots i.on { background: var(--accent); width: 34px; border-radius: 6px; }
+
+/* ---------- 표지 ---------- */
+.cover .eyebrow {
+  margin-top: 150px;
+  display: inline-block; align-self: flex-start;
+  font-size: 30px; font-weight: 700; color: var(--bg);
+  background: var(--accent); padding: 12px 24px; border-radius: 8px;
+}
+.cover h1 { margin-top: 44px; font-size: 150px; line-height: 1.08; font-weight: 800; letter-spacing: -0.04em; }
+.cover h1 em { font-style: normal; color: var(--accent); }
+.cover .lead { margin-top: 48px; font-size: 40px; line-height: 1.5; color: var(--sub); font-weight: 500; }
+.cover .lead b { color: var(--text); font-weight: 700; }
+.timeline { margin-top: 110px; display: flex; justify-content: space-between; position: relative; }
+.timeline::before { content: ""; position: absolute; left: 14px; right: 14px; top: 13px; height: 2px; background: var(--line); }
+.timeline div { display: flex; flex-direction: column; align-items: center; gap: 18px; position: relative; }
+.timeline span { width: 28px; height: 28px; border-radius: 50%; background: var(--bg); border: 3px solid var(--accent); }
+.timeline b { font-size: 28px; font-weight: 700; color: var(--sub); }
+.cover .toc { margin-top: 90px; display: flex; flex-direction: column; gap: 22px; }
+.cover .toc div { display: flex; gap: 28px; font-size: 36px; font-weight: 600; }
+.cover .toc span { color: var(--accent); font-weight: 800; width: 56px; flex: none; }
+
+/* ---------- 월별(목록형) 카드 ---------- */
+.month-head { margin-top: 52px; display: flex; align-items: flex-end; gap: 30px; }
+.month-num {
+  font-size: 170px; line-height: 0.8; font-weight: 800; letter-spacing: -0.06em;
+  color: transparent; -webkit-text-stroke: 3px var(--accent);
+}
+.month-label { font-size: 32px; font-weight: 700; color: var(--accent); padding-bottom: 4px; }
+.month-title { margin-top: 36px; font-size: 72px; line-height: 1.2; font-weight: 800; letter-spacing: -0.03em; }
+.items { margin-top: 48px; display: flex; flex-direction: column; gap: 20px; }
+.item {
+  display: flex; gap: 30px; align-items: flex-start;
+  background: var(--bg2); border: 1px solid var(--line); border-radius: 22px;
+  padding: 28px 36px;
+}
+.item .n {
+  flex: none; width: 60px; height: 60px; border-radius: 14px;
+  background: var(--accent-dim); color: var(--accent);
+  font-size: 30px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+}
+.item h3 { font-size: 40px; line-height: 1.3; font-weight: 700; letter-spacing: -0.02em; }
+.item h3 small { color: var(--sub); font-weight: 600; font-size: inherit; }
+.item p { margin-top: 10px; font-size: 28px; line-height: 1.5; color: var(--sub); font-weight: 500; }
+.item p b { color: var(--text); font-weight: 600; }
+
+/* ---------- 뉴스 1건 카드(주간호용) ---------- */
+.news-head { margin-top: 64px; display: flex; align-items: center; gap: 24px; }
+.news-num {
+  font-size: 130px; line-height: 0.8; font-weight: 800; letter-spacing: -0.06em;
+  color: transparent; -webkit-text-stroke: 3px var(--accent);
+}
+.news-cat {
+  font-size: 28px; font-weight: 700; color: var(--accent);
+  border: 2px solid var(--accent); border-radius: 999px; padding: 8px 22px;
+}
+.news-title { margin-top: 48px; font-size: 68px; line-height: 1.22; font-weight: 800; letter-spacing: -0.03em; }
+.news-body { margin-top: 40px; font-size: 34px; line-height: 1.6; color: var(--sub); font-weight: 500; }
+.news-body b { color: var(--text); font-weight: 700; }
+.news-why {
+  margin-top: 44px; padding: 32px 36px; border-radius: 22px;
+  background: var(--bg2); border: 1px solid var(--line); border-left: 8px solid var(--accent);
+}
+.news-why h4 { font-size: 26px; font-weight: 700; color: var(--accent); }
+.news-why p { margin-top: 10px; font-size: 32px; line-height: 1.5; font-weight: 600; }
+
+/* ---------- 키워드 카드 ---------- */
+.section-title { margin-top: 72px; font-size: 84px; line-height: 1.15; font-weight: 800; letter-spacing: -0.03em; }
+.section-title em { font-style: normal; color: var(--accent); }
+.kw { margin-top: 52px; display: flex; flex-direction: column; }
+.kw > div { display: flex; align-items: baseline; gap: 36px; padding: 24px 0; border-bottom: 1px solid var(--line); }
+.kw > div:first-child { border-top: 1px solid var(--line); }
+.kw > div:last-child { border-bottom: none; }
+.kw .k { flex: none; width: 70px; font-size: 34px; font-weight: 800; color: var(--accent); }
+.kw h3 { font-size: 44px; font-weight: 700; letter-spacing: -0.02em; }
+.kw p { margin-top: 10px; font-size: 29px; color: var(--sub); font-weight: 500; }
+
+/* ---------- 마무리 카드 ---------- */
+.q { margin-top: 64px; display: flex; flex-direction: column; gap: 24px; }
+.q div {
+  font-size: 44px; line-height: 1.4; font-weight: 700; letter-spacing: -0.02em;
+  padding: 34px 44px; border-radius: 22px; background: var(--bg2); border: 1px solid var(--line);
+  border-left: 8px solid var(--accent);
+}
+.note { margin-top: 40px; margin-bottom: 32px; font-size: 26px; line-height: 1.6; color: var(--sub); }
+
+/* ---------- 목록(아카이브) 페이지 ---------- */
+.archive { list-style: none; display: flex; flex-direction: column; gap: 16px; }
+.archive a {
+  display: flex; gap: 24px; align-items: center; text-decoration: none;
+  padding: 18px; border-radius: 16px; background: var(--bg2); border: 1px solid var(--line);
+}
+.archive a:hover { border-color: var(--accent); }
+.archive img { width: 120px; aspect-ratio: 1080 / 1350; object-fit: cover; border-radius: 8px; flex: none; background: var(--bg); }
+.archive h2 { font-size: 22px; font-weight: 700; }
+.archive p { margin-top: 6px; font-size: 15px; color: var(--sub); line-height: 1.5; }
+.site-foot { margin-top: 60px; text-align: center; font-size: 13px; color: var(--sub); }

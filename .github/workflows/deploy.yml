@@ -1,0 +1,59 @@
+# main 브랜치에 반영(PR Merge)되면: GitHub Pages에 배포하고, 새 호가 있으면 슬랙 채널에 링크를 공유합니다.
+name: Deploy site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Set site URL
+        id: site
+        run: |
+          owner="${{ github.repository_owner }}"
+          url="https://${owner,,}.github.io/${{ github.event.repository.name }}"
+          echo "url=${url}" >> "$GITHUB_OUTPUT"
+          grep -rl '__SITE_URL__' site | xargs -r sed -i "s#__SITE_URL__#${url}#g"
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+      - name: Share new issue on Slack
+        if: github.event_name == 'push' && env.SLACK_WEBHOOK_URL != ''
+        run: |
+          git rev-parse -q --verify HEAD~1 >/dev/null || { echo "first commit, skip"; exit 0; }
+          ids=$(git diff --name-only --diff-filter=A HEAD~1 HEAD -- 'site/issues/*/index.html' | cut -d/ -f3 | sort -u)
+          for id in $ids; do
+            title=$(grep -o '<meta property="og:title" content="[^"]*"' "site/issues/$id/index.html" | sed 's/.*content="//; s/"$//')
+            desc=$(grep -o '<meta property="og:description" content="[^"]*"' "site/issues/$id/index.html" | sed 's/.*content="//; s/"$//')
+            link="${{ steps.site.outputs.url }}/issues/$id/"
+            text=$(printf '📰 *%s*\n%s\n%s' "$title" "$desc" "$link")
+            jq -n --arg t "$text" '{text: $t, unfurl_links: true}' \
+              | curl -sSf -X POST -H 'Content-Type: application/json' -d @- "$SLACK_WEBHOOK_URL"
+            echo "shared: $link"
+          done

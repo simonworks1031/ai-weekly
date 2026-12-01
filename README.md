@@ -1,0 +1,24 @@
+# AI Weekly
+
+매주 지난주 AI 핵심 뉴스를 카드뉴스로 정리해 웹에 올리고, 슬랙으로 링크를 공유하는 저장소예요.
+
+## 매주 이렇게 돌아가요
+1. **월요일 아침 (자동)**: Claude가 지난주 뉴스를 모으고 사실을 확인한 뒤, 새 호를 PR로 올려요.
+2. **자동**: GitHub Actions가 카드 PNG를 만들어 PR에 붙이고, 슬랙에 검토 요청을 보내요.
+3. **사람**: PR에서 카드 이미지와 원문 링크를 확인해요.
+   - 고칠 게 있으면 PR에 코멘트를 남기거나 직접 수정해요.
+   - 괜찮으면 **Merge** 버튼을 눌러요.
+4. **자동**: Merge되면 웹사이트에 배포되고, 슬랙 채널에 새 호 링크가 올라가요.
+
+## 처음 한 번 설정
+| 항목 | 위치 |
+|---|---|
+| GitHub Pages | Settings → Pages → Source: **GitHub Actions** |
+| 슬랙 공유 채널 웹훅 | Settings → Secrets and variables → Actions → `SLACK_WEBHOOK_URL` |
+| 슬랙 검토 요청 웹훅 (선택) | 같은 위치 → `SLACK_REVIEW_WEBHOOK_URL` (없으면 검토 알림만 생략) |
+
+## 폴더
+- `site/`: 배포되는 웹사이트 (`site/issues/<호 ID>/`에 각 호)
+- `templates/weekly.html`: 주간호 템플릿
+- `scripts/render.ps1`: 이 PC에서 PNG 미리 만들기 (`powershell -ExecutionPolicy Bypass -File .\scripts\render.ps1 2026-w49`)
+- `CLAUDE.md`: Claude가 따르는 주간 발행 절차

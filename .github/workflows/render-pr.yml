@@ -1,0 +1,61 @@
+# 새 호 PR이 올라오면: 카드 PNG를 렌더링해 PR에 커밋하고, 슬랙에 검토 요청을 보냅니다.
+name: Render cards (PR)
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'site/issues/**/index.html'
+      - 'site/assets/**'
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    # 같은 저장소 브랜치에서 올라온 PR만 처리(외부 포크 PR은 무시)
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    env:
+      SLACK_REVIEW_WEBHOOK_URL: ${{ secrets.SLACK_REVIEW_WEBHOOK_URL }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          fetch-depth: 0
+
+      - name: Install Korean fonts
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
+
+      - name: Find changed issues
+        id: issues
+        run: |
+          ids=$(git diff --name-only "${{ github.event.pull_request.base.sha }}"...HEAD -- 'site/issues/*/index.html' \
+                | cut -d/ -f3 | sort -u | tr '\n' ' ')
+          echo "ids=${ids}" >> "$GITHUB_OUTPUT"
+          echo "changed issues: ${ids}"
+
+      - name: Render PNG
+        if: steps.issues.outputs.ids != ''
+        run: bash scripts/render.sh ${{ steps.issues.outputs.ids }}
+
+      - name: Commit images to PR
+        if: steps.issues.outputs.ids != ''
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/issues/*/card_*.png
+          if git diff --cached --quiet; then echo "no image changes"; else
+            git commit -m "Render card images"
+            git push
+          fi
+
+      - name: Ask for review on Slack
+        if: github.event.action == 'opened' && env.SLACK_REVIEW_WEBHOOK_URL != ''
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          text=$(printf '📝 *AI Weekly 초안 검토 요청*\n%s\n%s\n카드 이미지와 원문 링크를 확인한 뒤 PR을 Merge하면 배포돼요.' "$PR_TITLE" "$PR_URL")
+          jq -n --arg t "$text" '{text: $t}' \
+            | curl -sSf -X POST -H 'Content-Type: application/json' -d @- "$SLACK_REVIEW_WEBHOOK_URL"
