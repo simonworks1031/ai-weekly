@@ -4,7 +4,7 @@
 
 ## 매주 이렇게 돌아가요
 1. **월요일 아침 (자동)**: Claude가 지난주 뉴스를 모으고 사실을 확인한 뒤, 새 호를 PR로 올려요.
-2. **자동**: GitHub Actions가 카드 PNG를 만들어 PR에 붙이고, 슬랙에 검토 요청을 보내요.
+2. **자동**: GitHub Actions가 카드 PNG를 만들어 PR에 붙이고, Gmail(과 슬랙)으로 검토 요청을 보내요.
 3. **사람**: PR에서 카드 이미지와 원문 링크를 확인해요.
    - 고칠 게 있으면 PR에 코멘트를 남기거나 직접 수정해요.
    - 괜찮으면 **Merge** 버튼을 눌러요.
@@ -16,6 +16,9 @@
 | GitHub Pages | Settings → Pages → Source: **GitHub Actions** |
 | 슬랙 공유 채널 웹훅 | Settings → Secrets and variables → Actions → `SLACK_WEBHOOK_URL` |
 | 슬랙 검토 요청 웹훅 (선택) | 같은 위치 → `SLACK_REVIEW_WEBHOOK_URL` (없으면 검토 알림만 생략) |
+| Gmail 검토 요청 메일 (선택) | 같은 위치 → `GMAIL_ADDRESS`, `GMAIL_APP_PASSWORD` (앱 비밀번호), `MAIL_TO` (받는 주소, 없으면 보내는 주소로) |
+
+메일 설정은 Actions 탭 → **Test mail** → Run workflow로 확인할 수 있어요.
 
 ## 폴더
 - `site/`: 배포되는 웹사이트 (`site/issues/<호 ID>/`에 각 호)

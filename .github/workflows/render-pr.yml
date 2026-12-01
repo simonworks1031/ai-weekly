@@ -18,6 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       SLACK_REVIEW_WEBHOOK_URL: ${{ secrets.SLACK_REVIEW_WEBHOOK_URL }}
+      GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -49,6 +50,16 @@ jobs:
             git commit -m "Render card images"
             git push
           fi
+
+      - name: Ask for review by email (Gmail)
+        if: (github.event.action == 'opened' || github.event.action == 'reopened') && steps.issues.outputs.ids != '' && env.GMAIL_ADDRESS != ''
+        env:
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          python3 scripts/review_mail.py --repo "${{ github.repository }}" --sha "$(git rev-parse HEAD)" \
+            --pr-url "$PR_URL" ${{ steps.issues.outputs.ids }}
 
       - name: Ask for review on Slack
         if: github.event.action == 'opened' && env.SLACK_REVIEW_WEBHOOK_URL != ''

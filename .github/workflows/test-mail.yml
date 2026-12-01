@@ -1,0 +1,29 @@
+# 메일 설정 확인용: Actions 탭에서 수동 실행하면, 지정한 호의 링크와 카드 미리보기를 메일로 보냅니다.
+name: Test mail
+
+on:
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: '보낼 호 ID (예: 2026-w48)'
+        required: true
+        default: '2026-w48'
+
+permissions:
+  contents: read
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Send test mail
+        env:
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+        run: |
+          owner="${{ github.repository_owner }}"
+          site="https://${owner,,}.github.io/${{ github.event.repository.name }}"
+          python3 scripts/review_mail.py --repo "${{ github.repository }}" --sha "${{ github.sha }}" \
+            --site-url "$site" "${{ inputs.issue }}"
