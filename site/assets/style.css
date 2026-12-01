@@ -34,6 +34,51 @@ a { color: inherit; }
 .slide { width: 100%; max-width: 1080px; }
 .frame { position: relative; width: 100%; aspect-ratio: 1080 / 1350; overflow: hidden; border-radius: 16px; }
 .frame .card { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+/* ---------- 캐러셀(한 장씩 넘기기) ---------- */
+body.carousel .page { max-width: 760px; padding-top: 28px; }
+body.carousel .page-head { margin-bottom: 18px; }
+.slide-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  margin: 0 auto 12px; width: min(100%, max(300px, calc((100svh - 250px) * 0.8)));
+  font-size: 14px; color: var(--sub);
+}
+.slide-bar .count b { color: var(--text); font-weight: 800; }
+.slide-bar .pips { display: flex; gap: 6px; }
+.slide-bar .pips button {
+  width: 8px; height: 8px; padding: 0; border: 0; border-radius: 999px;
+  background: var(--line); cursor: pointer; transition: width .2s, background .2s;
+}
+.slide-bar .pips button.on { width: 24px; background: var(--accent); }
+.viewer { position: relative; }
+body.carousel .slides {
+  flex-direction: row; align-items: flex-start; gap: 0;
+  overflow-x: auto; overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory; scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+body.carousel .slides::-webkit-scrollbar { display: none; }
+body.carousel .slide { flex: 0 0 100%; max-width: none; scroll-snap-align: center; scroll-snap-stop: always; }
+body.carousel .slide > * {
+  width: min(100%, max(300px, calc((100svh - 250px) * 0.8)));
+  margin-left: auto; margin-right: auto;
+}
+.viewer .nav {
+  position: absolute; top: 50%; transform: translateY(-50%); z-index: 2;
+  width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line);
+  background: rgba(13, 17, 28, 0.85); color: var(--text);
+  font-size: 28px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+.viewer .nav:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.viewer .nav:disabled { opacity: 0.25; cursor: default; }
+.viewer .nav.prev { left: 0; }
+.viewer .nav.next { right: 0; }
+@media (max-width: 600px) {
+  .viewer .nav { width: 36px; height: 36px; font-size: 22px; }
+  .viewer .nav.prev { left: 4px; }
+  .viewer .nav.next { right: 4px; }
+}
+
 /* 원문 링크: 카드 아래에 버튼 형태로 표시 */
 .cta {
   display: flex; align-items: center; justify-content: center; gap: 8px;
