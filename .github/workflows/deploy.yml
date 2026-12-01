@@ -51,7 +51,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          pr=$(gh api "repos/${{ github.repository }}/commits/${{ github.sha }}/pulls" --jq '.[0].number // empty' || true)
+          # Merge 커밋 이름("Merge pull request #5 ..." 또는 "... (#5)")에서 PR 번호를 먼저 읽고, 없으면 API로 찾기
+          pr=$(git log -1 --pretty=%s | grep -oE '#[0-9]+' | head -1 | tr -d '#' || true)
+          [ -n "$pr" ] || pr=$(gh api "repos/${{ github.repository }}/commits/${{ github.sha }}/pulls" --jq '.[0].number // empty' || true)
           [ -n "$pr" ] || { echo "연결된 PR 없음, 건너뜀"; exit 0; }
           site="${{ steps.site.outputs.url }}"
           ids=""
