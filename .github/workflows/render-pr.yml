@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 jobs:
   render:
@@ -50,6 +51,15 @@ jobs:
             git commit -m "Render card images"
             git push
           fi
+
+      # 봇이 저장소 주인을 멘션 → GitHub 앱 푸시 알림
+      - name: Mention owner on the PR
+        if: (github.event.action == 'opened' || github.event.action == 'reopened') && steps.issues.outputs.ids != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          body=$(printf '@%s 📝 카드 이미지가 준비됐어요.\n\n1. **Files changed** 탭에서 카드와 출처를 확인하고\n2. 괜찮으면 아래 **Merge pull request**를 눌러 주세요. 1~2분 뒤 웹사이트에 반영돼요.' "${{ github.repository_owner }}")
+          gh pr comment "${{ github.event.pull_request.number }}" --repo "${{ github.repository }}" --body "$body"
 
       - name: Ask for review by email (Gmail)
         if: (github.event.action == 'opened' || github.event.action == 'reopened') && steps.issues.outputs.ids != '' && env.GMAIL_ADDRESS != ''
