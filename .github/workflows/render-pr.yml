@@ -58,7 +58,14 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          body=$(printf '@%s 📝 카드 이미지가 준비됐어요.\n\n1. **Files changed** 탭에서 카드와 출처를 확인하고\n2. 괜찮으면 아래 **Merge pull request**를 눌러 주세요. 1~2분 뒤 웹사이트에 반영돼요.' "${{ github.repository_owner }}")
+          sha=$(git rev-parse HEAD)
+          imgs=""
+          for id in ${{ steps.issues.outputs.ids }}; do
+            for f in site/issues/$id/card_*.png; do
+              imgs="$imgs<img src=\"https://raw.githubusercontent.com/${{ github.repository }}/$sha/$f\" width=\"260\"> "
+            done
+          done
+          body=$(printf '@%s 📝 카드 이미지가 준비됐어요.\n\n### 🖼️ 카드 미리보기\n%s\n\n이미지를 누르면 크게 볼 수 있어요. 카드와 PR 본문의 출처를 확인한 뒤, 괜찮으면 아래 **Merge pull request**를 눌러 주세요. 1~2분 뒤 웹사이트에 반영돼요.' "${{ github.repository_owner }}" "$imgs")
           gh pr comment "${{ github.event.pull_request.number }}" --repo "${{ github.repository }}" --body "$body"
 
       - name: Ask for review by email (Gmail)
