@@ -32,7 +32,7 @@ jobs:
       - name: Find changed issues
         id: issues
         run: |
-          ids=$(git diff --name-only "${{ github.event.pull_request.base.sha }}"...HEAD -- 'site/issues/*/index.html' \
+          ids=$(git diff --name-only --diff-filter=ACMR "${{ github.event.pull_request.base.sha }}"...HEAD -- 'site/issues/*/index.html' \
                 | cut -d/ -f3 | sort -u | tr '\n' ' ')
           echo "ids=${ids}" >> "$GITHUB_OUTPUT"
           echo "changed issues: ${ids}"
