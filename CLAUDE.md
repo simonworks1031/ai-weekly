@@ -9,8 +9,9 @@
   - `site/issues/{ISSUE_ID}/index.html` : 각 호의 카드뉴스 페이지
   - `site/assets/style.css`, `site/assets/cards.js` : 공용 디자인 (평소에는 수정하지 않음)
 - `templates/weekly.html` : 주간호 템플릿
-- `scripts/render.sh` : 카드 PNG 렌더링 (PR이 올라오면 Actions가 자동 실행. Claude가 실행할 필요 없음)
-- `.github/workflows/` : PR 렌더링·검토 알림(render-pr.yml), 배포·슬랙 공유(deploy.yml)
+- `reviews/{ISSUE_ID}.md` : 각 호의 사실 확인표. 이 파일 내용이 그대로 PR 본문이 된다
+- `scripts/render.sh` : 카드 PNG 렌더링 (브랜치가 올라오면 Actions가 자동 실행. Claude가 실행할 필요 없음)
+- `.github/workflows/` : `issue/*` 브랜치 → 렌더링·PR 자동 생성·검토 알림(issue-branch.yml), Merge 후 배포·발행 알림(deploy.yml)
 
 ## 발행 절차
 1. **기간과 ID 정하기** (모두 한국 시간 기준)
@@ -33,10 +34,12 @@
    - 문체: 짧고 쉬운 한국어. 기사 문장을 옮기지 말고 직접 요약한다(인용은 15단어 미만, 한 호에 1개 이하). 기사 사진은 쓰지 않는다.
    - 카드 글자 분량: 제목 2줄 이내, 본문 3줄 이내. 넘치면 줄인다.
 6. **목록 갱신**: `site/index.html`의 `<!-- ISSUE-LIST -->` 바로 아래에 새 호 `<li>`를 추가한다(기존 항목 형식 참고).
-7. **PR 올리기**: 브랜치 `issue/{ISSUE_ID}`에 커밋하고 `main`으로 PR을 연다.
-   - PR 제목: `AI Weekly {ISSUE_ID}: {한 줄 제목}`
-   - PR 본문: 카드별로 "주장 → 확인한 출처 링크 → 확인 방법(공식/언론 2곳)"을 표로 적고, 애매했던 점·뺀 뉴스를 따로 적는다. 검토자가 이 표만 보고 확인할 수 있어야 한다.
-   - PR 본문 맨 끝에 `🤖 Generated with [Claude Code](https://claude.com/claude-code)`를 붙인다.
-   - PNG는 만들지 않는다(Actions가 PR에 자동 커밋). 메일·슬랙·알림도 보내지 않는다(Actions가 보냄).
+7. **사실 확인표 쓰기**: `reviews/{ISSUE_ID}.md`를 만든다. 이 내용이 그대로 PR 본문이 된다.
+   - 첫 줄: `## 이번 호: {ISSUE_ID} ({기간})`
+   - 카드별로 "주장 | 확인한 출처 링크 | 확인 방법(공식/언론 2곳)" 표, 출처가 1곳뿐인 항목 경고, 애매했던 점, 뺀 뉴스와 이유. 검토자가 이 표만 보고 확인할 수 있어야 한다.
+   - 맨 끝에 `🤖 Generated with [Claude Code](https://claude.com/claude-code)`를 붙인다.
+8. **브랜치 올리기**: 브랜치 `issue/{ISSUE_ID}`에 커밋하고(커밋 메시지 끝에 빈 줄 후 `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`) `git push -u origin issue/{ISSUE_ID}`.
+   - **PR은 만들지 않는다.** 브랜치가 올라오면 GitHub Actions(issue-branch.yml)가 카드 PNG를 만들고 PR을 자동으로 열고 메일·알림을 보낸다.
+   - PNG 렌더링, 메일·슬랙 발송도 하지 않는다.
    - 마무리 카드의 기준일은 실행일로 쓴다(예: `2026년 12월 4일 기준`).
-8. **절대 하지 않을 것**: Merge, main 브랜치에 직접 push, 기존 호 수정(요청받은 경우 제외), `site/assets`·워크플로 수정.
+9. **절대 하지 않을 것**: Merge, main 브랜치에 직접 push, 기존 호 수정(요청받은 경우 제외), `site/assets`·워크플로 수정.

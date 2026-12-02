@@ -1,0 +1,119 @@
+# issue/* 브랜치에 초안이 push되면:
+#  1) 카드 PNG 렌더링 → 브랜치에 커밋
+#  2) 열린 PR이 없으면 PR 자동 생성 (본문 = reviews/{호 ID}.md 사실 확인표)
+#  3) PR에 저장소 주인 멘션 + 카드 미리보기 댓글 (폰 알림)
+#  4) 새 PR이면 Gmail 검토 요청 메일 (+ 슬랙 검토 알림, 설정 시)
+# 클라우드 Claude는 브랜치 push까지만 하고, 나머지는 이 워크플로가 한다.
+name: Issue branch → render & PR
+
+on:
+  push:
+    branches: ['issue/**']
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: issue-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+      SLACK_REVIEW_WEBHOOK_URL: ${{ secrets.SLACK_REVIEW_WEBHOOK_URL }}
+      BRANCH: ${{ github.ref_name }}
+      REPO: ${{ github.repository }}
+      OWNER: ${{ github.repository_owner }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Find changed issues
+        id: issues
+        run: |
+          git fetch -q origin main
+          ids=$(git diff --name-only --diff-filter=ACMR origin/main...HEAD -- 'site/issues/*/index.html' \
+                | cut -d/ -f3 | sort -u | tr '\n' ' ')
+          echo "ids=${ids}" >> "$GITHUB_OUTPUT"
+          echo "first=$(echo $ids | awk '{print $1}')" >> "$GITHUB_OUTPUT"
+          echo "changed issues: ${ids}"
+
+      - name: Install Korean fonts
+        if: steps.issues.outputs.ids != ''
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
+
+      - name: Render PNG
+        if: steps.issues.outputs.ids != ''
+        run: bash scripts/render.sh ${{ steps.issues.outputs.ids }}
+
+      - name: Commit images to branch
+        if: steps.issues.outputs.ids != ''
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/issues/*/card_*.png
+          if git diff --cached --quiet; then echo "no image changes"; else
+            git commit -m "Render card images"
+            git push origin "HEAD:${BRANCH}"
+          fi
+
+      - name: Open PR if none
+        id: pr
+        if: steps.issues.outputs.ids != ''
+        run: |
+          id="${{ steps.issues.outputs.first }}"
+          num=$(gh pr list --repo "$REPO" --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$num" ]; then
+            echo "created=false" >> "$GITHUB_OUTPUT"
+          else
+            title=$(grep -o '<meta property="og:title" content="[^"]*"' "site/issues/$id/index.html" | sed 's/.*content="//; s/"$//')
+            body=$(mktemp)
+            if [ -f "reviews/$id.md" ]; then cat "reviews/$id.md" > "$body"; else
+              printf '## 이번 호: %s\n\n(사실 확인표 파일 `reviews/%s.md`가 없어요. 원문 링크를 꼭 확인해 주세요.)\n' "$id" "$id" > "$body"
+            fi
+            printf '\n\n---\n이 PR은 `%s` 브랜치가 올라와서 GitHub Actions가 자동으로 만들었어요. 확인 후 **Merge pull request → Confirm merge**를 누르면 발행돼요.\n' "$BRANCH" >> "$body"
+            url=$(gh pr create --repo "$REPO" --base main --head "$BRANCH" --title "AI Weekly ${id}: ${title}" --body-file "$body")
+            num="${url##*/}"
+            echo "created=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "number=${num}" >> "$GITHUB_OUTPUT"
+          echo "url=https://github.com/${REPO}/pull/${num}" >> "$GITHUB_OUTPUT"
+
+      - name: Comment with card previews (mention owner)
+        if: steps.issues.outputs.ids != ''
+        run: |
+          sha=$(git rev-parse HEAD)
+          imgs=""
+          for id in ${{ steps.issues.outputs.ids }}; do
+            for f in site/issues/$id/card_*.png; do
+              imgs="$imgs<img src=\"https://raw.githubusercontent.com/${REPO}/${sha}/$f\" width=\"260\"> "
+            done
+          done
+          if [ "${{ steps.pr.outputs.created }}" = "true" ]; then
+            head="📝 이번 호 초안이 도착했어요. 카드와 PR 본문의 사실 확인표를 확인해 주세요."
+          else
+            head="🔄 수정 내용이 반영돼 카드 이미지를 다시 만들었어요."
+          fi
+          body=$(printf '@%s %s\n\n### 🖼️ 카드 미리보기\n%s\n\n괜찮으면 아래 **Merge pull request → Confirm merge**를 눌러 주세요. 1~2분 뒤 웹사이트에 반영돼요.' "$OWNER" "$head" "$imgs")
+          gh pr comment "${{ steps.pr.outputs.number }}" --repo "$REPO" --body "$body"
+
+      - name: Email review request (Gmail)
+        if: steps.pr.outputs.created == 'true' && env.GMAIL_ADDRESS != ''
+        env:
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+        run: |
+          python3 scripts/review_mail.py --repo "$REPO" --sha "$(git rev-parse HEAD)" \
+            --pr-url "${{ steps.pr.outputs.url }}" ${{ steps.issues.outputs.ids }}
+
+      - name: Ask for review on Slack
+        if: steps.pr.outputs.created == 'true' && env.SLACK_REVIEW_WEBHOOK_URL != ''
+        run: |
+          text=$(printf '📝 *AI Weekly 초안 검토 요청*\n%s\n카드 이미지와 원문 링크를 확인한 뒤 PR을 Merge하면 배포돼요.' "${{ steps.pr.outputs.url }}")
+          jq -n --arg t "$text" '{text: $t}' \
+            | curl -sSf -X POST -H 'Content-Type: application/json' -d @- "$SLACK_REVIEW_WEBHOOK_URL"
