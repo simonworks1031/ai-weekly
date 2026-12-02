@@ -2,7 +2,7 @@
 #  1) 카드 PNG 렌더링 → 브랜치에 커밋
 #  2) 열린 PR이 없으면 PR 자동 생성 (본문 = reviews/{호 ID}.md 사실 확인표)
 #  3) PR에 저장소 주인 멘션 + 카드 미리보기 댓글 (폰 알림)
-#  4) 새 PR이면 Gmail 검토 요청 메일 (+ 슬랙 검토 알림, 설정 시)
+#  4) 새 PR이면 슬랙 검토 알림 (설정 시). 메일은 보내지 않고, 발행 때만 보낸다(deploy.yml)
 # 클라우드 Claude는 브랜치 push까지만 하고, 나머지는 이 워크플로가 한다.
 name: Issue branch → render & PR
 
@@ -23,7 +23,6 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
       SLACK_REVIEW_WEBHOOK_URL: ${{ secrets.SLACK_REVIEW_WEBHOOK_URL }}
       BRANCH: ${{ github.ref_name }}
       REPO: ${{ github.repository }}
@@ -101,15 +100,6 @@ jobs:
           fi
           body=$(printf '@%s %s\n\n### 🖼️ 카드 미리보기\n%s\n\n괜찮으면 아래 **Merge pull request → Confirm merge**를 눌러 주세요. 1~2분 뒤 웹사이트에 반영돼요.' "$OWNER" "$head" "$imgs")
           gh pr comment "${{ steps.pr.outputs.number }}" --repo "$REPO" --body "$body"
-
-      - name: Email review request (Gmail)
-        if: steps.pr.outputs.created == 'true' && env.GMAIL_ADDRESS != ''
-        env:
-          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
-          MAIL_TO: ${{ secrets.MAIL_TO }}
-        run: |
-          python3 scripts/review_mail.py --repo "$REPO" --sha "$(git rev-parse HEAD)" \
-            --pr-url "${{ steps.pr.outputs.url }}" ${{ steps.issues.outputs.ids }}
 
       - name: Ask for review on Slack
         if: steps.pr.outputs.created == 'true' && env.SLACK_REVIEW_WEBHOOK_URL != ''
