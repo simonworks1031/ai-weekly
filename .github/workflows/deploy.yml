@@ -69,6 +69,20 @@ jobs:
           body=$(printf '@%s ✅ 발행 완료! 웹사이트에 반영됐어요.\n\n%s\n전체 목록: %s/' "${{ github.repository_owner }}" "$lines" "$site")
           gh pr comment "$pr" --repo "${{ github.repository }}" --body "$body"
 
+      # 새 호가 발행되면 Gmail로 "발행 완료" 메일 (이번 호 링크 + 카드 미리보기)
+      - name: Email published issue (Gmail)
+        if: github.event_name == 'push'
+        env:
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+        run: |
+          git rev-parse -q --verify HEAD~1 >/dev/null || { echo "first commit, skip"; exit 0; }
+          ids=$(git diff --name-only --diff-filter=A HEAD~1 HEAD -- 'site/issues/*/index.html' | cut -d/ -f3 | sort -u)
+          [ -n "$ids" ] || { echo "새 호 없음, 메일 건너뜀"; exit 0; }
+          python3 scripts/review_mail.py --published --repo "${{ github.repository }}" --sha "${{ github.sha }}" \
+            --site-url "${{ steps.site.outputs.url }}" $ids
+
       - name: Share new issue on Slack
         if: github.event_name == 'push' && env.SLACK_WEBHOOK_URL != ''
         run: |

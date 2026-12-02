@@ -258,3 +258,7 @@ body.single .frame .card { transform: none !important; }
 .archive h2 { font-size: 22px; font-weight: 700; }
 .archive p { margin-top: 6px; font-size: 15px; color: var(--sub); line-height: 1.5; }
 .site-foot { margin-top: 60px; text-align: center; font-size: 13px; color: var(--sub); }
+
+/* 목록이 비어 있을 때만 안내 문구 표시 */
+.empty-note { display: none; padding: 40px 0; text-align: center; color: var(--sub); font-size: 15px; }
+.archive:not(:has(li)) + .empty-note { display: block; }

@@ -25,7 +25,7 @@ def meta(page: str, prop: str) -> str:
     return html.unescape(m.group(1)) if m else ""
 
 
-def build(issue: str, repo: str, sha: str, pr_url: str, site_url: str):
+def build(issue: str, repo: str, sha: str, pr_url: str, site_url: str, published: bool = False):
     page = open(f"site/issues/{issue}/index.html", encoding="utf-8").read()
     title = meta(page, "og:title") or issue
     desc = meta(page, "og:description")
@@ -36,6 +36,10 @@ def build(issue: str, repo: str, sha: str, pr_url: str, site_url: str):
         subject = f"[AI Weekly] 검토 요청: {title}"
         intro = "이번 호 초안이 준비됐어요. 카드와 출처를 확인한 뒤 PR에서 <b>Merge pull request</b>를 누르면 웹사이트에 배포돼요."
         button = ("PR에서 검토하고 Merge하기", pr_url)
+    elif published:
+        subject = f"[AI Weekly] 발행 완료: {title}"
+        intro = "이번 호가 웹사이트에 발행됐어요. 아래 버튼으로 보거나, 링크를 복사해 공유할 수 있어요."
+        button = ("발행된 카드뉴스 보기", site_url.rstrip("/") + f"/issues/{issue}/")
     else:
         subject = f"[AI Weekly] {title}"
         intro = "AI Weekly 메일 테스트예요. 아래 버튼으로 이번 호를 볼 수 있어요."
@@ -67,6 +71,7 @@ def main():
     ap.add_argument("--sha", required=True)
     ap.add_argument("--pr-url", default="")
     ap.add_argument("--site-url", default="")
+    ap.add_argument("--published", action="store_true", help="발행 완료 메일로 보내기")
     a = ap.parse_args()
 
     # 공백(줄바꿈, 줄바꿈 없는 공백 등 포함)을 모두 제거
@@ -105,7 +110,7 @@ def main():
 
     with s:
         for issue in a.issues:
-            subject, text, body = build(issue, a.repo, a.sha, a.pr_url, a.site_url)
+            subject, text, body = build(issue, a.repo, a.sha, a.pr_url, a.site_url, a.published)
             msg = EmailMessage()
             msg["Subject"] = subject
             msg["From"] = f"AI Weekly <{addr}>"
