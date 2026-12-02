@@ -39,7 +39,7 @@
    - 카드별로 "주장 | 확인한 출처 링크 | 확인 방법(공식/언론 2곳)" 표, 출처가 1곳뿐인 항목 경고, 애매했던 점, 뺀 뉴스와 이유. 검토자가 이 표만 보고 확인할 수 있어야 한다.
    - 맨 끝에 `🤖 Generated with [Claude Code](https://claude.com/claude-code)`를 붙인다.
 8. **브랜치 올리기**: 브랜치 `issue/{ISSUE_ID}`에 커밋하고(커밋 메시지 끝에 빈 줄 후 `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`) `git push -u origin issue/{ISSUE_ID}`.
-   - **PR은 만들지 않는다.** 브랜치가 올라오면 GitHub Actions(issue-branch.yml)가 카드 PNG를 만들고 PR을 자동으로 열고 메일·알림을 보낸다.
-   - PNG 렌더링, 메일·슬랙 발송도 하지 않는다.
+   - **PR은 만들지 않는다.** 브랜치가 올라오면 GitHub Actions(issue-branch.yml)가 카드 PNG를 만들고 PR을 자동으로 열고 GitHub 알림을 보낸다(메일은 Merge 후 발행 때만).
+   - PNG 렌더링, 메일 발송도 하지 않는다.
    - 마무리 카드의 기준일은 실행일로 쓴다(예: `2026년 12월 4일 기준`).
 9. **절대 하지 않을 것**: Merge, main 브랜치에 직접 push, 기존 호 수정(요청받은 경우 제외), `site/assets`·워크플로 수정.
